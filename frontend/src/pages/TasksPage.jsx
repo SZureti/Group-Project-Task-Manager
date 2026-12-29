@@ -158,9 +158,9 @@ export default function TasksPage() {
     if (!subTitle) return;
 
     try {
-      await apiRequest(`/tasks/${taskId}/subtasks/`, {
+      await apiRequest(`/subtasks/`, {
         method: "POST",
-        body: JSON.stringify({ title: subTitle }),
+        body: JSON.stringify({ title: subTitle, task: taskId }),
       });
       setSubtaskTitles((prev) => ({ ...prev, [taskId]: "" }));
       loadTasks();
@@ -172,7 +172,7 @@ export default function TasksPage() {
   const handleToggleSubtask = async (taskId, subtask) => {
     setError("");
     try {
-      await apiRequest(`/tasks/${taskId}/subtasks/${subtask.id}/`, {
+      await apiRequest(`/subtasks/${subtask.id}/`, {
         method: "PATCH",
         body: JSON.stringify({ completed: !subtask.completed }),
       });
@@ -185,7 +185,7 @@ export default function TasksPage() {
   const handleDeleteSubtask = async (taskId, subtaskId) => {
     setError("");
     try {
-      await apiRequest(`/tasks/${taskId}/subtasks/${subtaskId}/`, {
+      await apiRequest(`/subtasks/${subtaskId}/`, {
         method: "DELETE",
       });
       loadTasks();
@@ -365,10 +365,7 @@ export default function TasksPage() {
                     <EditForm
                       item={sub}
                       onSave={(values) =>
-                        handleSave(
-                          `/tasks/${task.id}/subtasks/${sub.id}/`,
-                          values,
-                        )
+                        handleSave(`/subtasks/${sub.id}/`, values)
                       }
                       onCancel={() => setEditing(null)}
                     />
