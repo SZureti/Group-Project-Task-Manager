@@ -1,6 +1,16 @@
-# Group-Project---Task-Manager
+# Group-Project: Task-Manager
 
-## Overview
+## Task Manager
+
+| Section | Branch                                           | Description                                                                                                                                          | Developer        |
+| ------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1       | Team Lead (`main` branch)                        | Builds and pushes the Docker Compose skeleton (PostgreSQL + Django + React/Vite), shared database models, initial migrations, and placeholder stubs. | Saipher          |
+| 2       | Branch 1 (Backend 1 — `feature-auth-backend`)    | User Registration, Login, Logout, and User Info API + tests.                                                                                         | Donald           |
+| 3       | Branch 2 (Backend 2 — `feature-tasks-backend`)   | Task & Sub-Task CRUD, owner authorization, and Completion Constraint + tests.                                                                        | Matthew          |
+| 4       | Branch 3 (Frontend 1 — `feature-auth-frontend`)  | React Register, Login, Logout, and Navbar UI.                                                                                                        | Akanni           |
+| 5       | Branch 4 (Frontend 2 — `feature-tasks-frontend`) | React Task & Sub-Task CRUD and Completion Constraint UI.                                                                                             | Saipher & LaToya |
+
+## Assignment Overview
 
 Build a todo list application where users register, log in, and manage their own tasks. Each task can be broken down into sub-tasks, and a task can't be completed until all of its sub-tasks are.
 
