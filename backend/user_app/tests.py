@@ -1,36 +1,29 @@
-from django.urls import reverse
-from rest_framework import status
 from rest_framework.test import APITestCase
-from .models import User
 
 
 class AuthTests(APITestCase):
-    def test_register_returns_token_and_user(self):
-        response = self.client.post(
-            reverse("register"),
-            {"username": "alice", "email": "alice@example.com", "password": "password123"},
-        )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn("token", response.data)
-        self.assertEqual(response.data["user"]["username"], "alice")
+    def setUp(self):
+        self.data = {"username": "alice", "email": "alice@example.com", "password": "Str0ng-pass-123"}
+        self.res = self.client.post("/api/v1/auth/register/", self.data, format="json")
 
-    def test_login_me_and_logout_flow(self):
-        User.objects.create_user(
-            username="bob", email="bob@example.com", password="password123"
-        )
-        login_res = self.client.post(
-            reverse("login"), {"username": "bob", "password": "password123"}
-        )
-        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
-        token = login_res.data["token"]
-
+    def use_token(self, token):
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
-        me_res = self.client.get(reverse("me"))
-        self.assertEqual(me_res.status_code, status.HTTP_200_OK)
-        self.assertEqual(me_res.data["email"], "bob@example.com")
 
-        logout_res = self.client.post(reverse("logout"))
-        self.assertEqual(logout_res.status_code, status.HTTP_204_NO_CONTENT)
+    def test_register(self):
+        self.assertEqual(self.res.status_code, 201)
+        self.assertIn("token", self.res.data)
+        self.assertNotIn("password", self.res.data["user"])
 
-        after_logout = self.client.get(reverse("me"))
-        self.assertEqual(after_logout.status_code, status.HTTP_401_UNAUTHORIZED)
+    def test_login_and_view_own_info(self):
+        res = self.client.post("/api/v1/auth/login/", self.data, format="json")
+        self.use_token(res.data["token"])
+        self.assertEqual(self.client.get("/api/v1/users/me/").data["username"], "alice")
+
+    def test_wrong_password_is_rejected(self):
+        res = self.client.post("/api/v1/auth/login/", {"username": "alice", "password": "nope"}, format="json")
+        self.assertEqual(res.status_code, 400)
+
+    def test_logout_ends_the_token(self):
+        self.use_token(self.res.data["token"])
+        self.assertEqual(self.client.post("/api/v1/auth/logout/").status_code, 204)
+        self.assertEqual(self.client.get("/api/v1/users/me/").status_code, 401)
