@@ -67,20 +67,7 @@ function EditForm({ item, onSave, onCancel }) {
 }
 
 export default function TasksPage() {
-  const [tasks, setTasks] = useState([
-    {
-      id: 1,
-      title: "Sample task",
-      description: "A description to style",
-      completed: false,
-      date_started: "2026-12-29",
-      due_date: "2027-01-05",
-      subtasks: [
-        { id: 1, title: "Finished sub-task", completed: true },
-        { id: 2, title: "Open sub-task", completed: false },
-      ],
-    },
-  ]);
+  const [tasks, setTasks] = useState([]);
   const [error, setError] = useState("");
 
   // New task form state
