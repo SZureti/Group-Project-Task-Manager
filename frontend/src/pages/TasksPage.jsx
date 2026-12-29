@@ -1,8 +1,86 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../api.js";
 
+function EditForm({ item, onSave, onCancel }) {
+  const [form, setForm] = useState({
+    title: item.title,
+    description: item.description || "",
+    date_started: item.date_started || "",
+    due_date: item.due_date || "",
+  });
+
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const submit = (e) => {
+    e.preventDefault();
+    onSave({
+      ...form,
+      date_started: form.date_started || null,
+      due_date: form.due_date || null,
+    });
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      style={{ display: "grid", gap: "0.5rem", margin: "0.5rem 0" }}
+    >
+      <input
+        name="title"
+        aria-label="Title"
+        value={form.title}
+        onChange={change}
+        required
+      />
+      <textarea
+        name="description"
+        aria-label="Description"
+        value={form.description}
+        onChange={change}
+      />
+      <label>
+        Start:{" "}
+        <input
+          type="date"
+          name="date_started"
+          value={form.date_started}
+          onChange={change}
+        />
+      </label>
+      <label>
+        Due:{" "}
+        <input
+          type="date"
+          name="due_date"
+          value={form.due_date}
+          onChange={change}
+        />
+      </label>
+      <div>
+        <button type="submit">Save</button>{" "}
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function TasksPage() {
-  const [tasks, setTasks] = useState([]);
+  const [tasks, setTasks] = useState([
+    {
+      id: 1,
+      title: "Sample task",
+      description: "A description to style",
+      completed: false,
+      date_started: "2026-12-29",
+      due_date: "2027-01-05",
+      subtasks: [
+        { id: 1, title: "Finished sub-task", completed: true },
+        { id: 2, title: "Open sub-task", completed: false },
+      ],
+    },
+  ]);
   const [error, setError] = useState("");
 
   // New task form state
@@ -13,6 +91,19 @@ export default function TasksPage() {
 
   // Sub-task input per task id
   const [subtaskTitles, setSubtaskTitles] = useState({});
+
+  const [editing, setEditing] = useState(null);
+
+  const handleSave = async (url, values) => {
+    setError("");
+    try {
+      await apiRequest(url, { method: "PATCH", body: JSON.stringify(values) });
+      setEditing(null);
+      loadTasks();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const loadTasks = async () => {
     try {
@@ -119,7 +210,14 @@ export default function TasksPage() {
   return (
     <div>
       {error && (
-        <div style={{ color: "crimson", background: "#ffe6e6", padding: "0.75rem", marginBottom: "1rem" }}>
+        <div
+          style={{
+            color: "crimson",
+            background: "#ffe6e6",
+            padding: "0.75rem",
+            marginBottom: "1rem",
+          }}
+        >
           <strong>Error:</strong> {error}
         </div>
       )}
@@ -150,11 +248,19 @@ export default function TasksPage() {
         <div style={{ display: "flex", gap: "0.75rem" }}>
           <label>
             Start:{" "}
-            <input type="date" value={dateStarted} onChange={(e) => setDateStarted(e.target.value)} />
+            <input
+              type="date"
+              value={dateStarted}
+              onChange={(e) => setDateStarted(e.target.value)}
+            />
           </label>
           <label>
             Due:{" "}
-            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
           </label>
         </div>
         <button type="submit">Add Task</button>
@@ -174,44 +280,112 @@ export default function TasksPage() {
               background: task.completed ? "#f0fff4" : "#fff",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <label style={{ fontWeight: "bold", fontSize: "1.1rem" }}>
                 <input
                   type="checkbox"
                   checked={task.completed}
                   onChange={() => handleToggleTask(task)}
                 />{" "}
-                <span style={{ textDecoration: task.completed ? "line-through" : "none" }}>
+                <span
+                  style={{
+                    textDecoration: task.completed ? "line-through" : "none",
+                  }}
+                >
                   {task.title}
                 </span>
               </label>
-              <button onClick={() => handleDeleteTask(task.id)}>Delete Task</button>
+              <div>
+                <button onClick={() => setEditing(`task-${task.id}`)}>
+                  Edit
+                </button>{" "}
+                <button onClick={() => handleDeleteTask(task.id)}>
+                  Delete Task
+                </button>
+              </div>
             </div>
 
-            {task.description && <p style={{ margin: "0.5rem 0" }}>{task.description}</p>}
+            {editing === `task-${task.id}` && (
+              <EditForm
+                item={task}
+                onSave={(values) => handleSave(`/tasks/${task.id}/`, values)}
+                onCancel={() => setEditing(null)}
+              />
+            )}
+
+            {task.description && (
+              <p style={{ margin: "0.5rem 0" }}>{task.description}</p>
+            )}
             <small style={{ color: "#666" }}>
               {task.date_started && `Started: ${task.date_started} `}
               {task.due_date && `| Due: ${task.due_date}`}
             </small>
 
-            <div style={{ marginTop: "0.75rem", paddingLeft: "1.25rem", borderLeft: "2px solid #eee" }}>
+            <div
+              style={{
+                marginTop: "0.75rem",
+                paddingLeft: "1.25rem",
+                borderLeft: "2px solid #eee",
+              }}
+            >
               <strong>Sub-Tasks</strong>
               {task.subtasks.map((sub) => (
-                <div
-                  key={sub.id}
-                  style={{ display: "flex", justifyContent: "space-between", marginTop: "0.35rem" }}
-                >
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={sub.completed}
-                      onChange={() => handleToggleSubtask(task.id, sub)}
-                    />{" "}
-                    <span style={{ textDecoration: sub.completed ? "line-through" : "none" }}>
-                      {sub.title}
-                    </span>
-                  </label>
-                  <button onClick={() => handleDeleteSubtask(task.id, sub.id)}>x</button>
+                <div key={sub.id} style={{ marginTop: "0.35rem" }}>
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between" }}
+                  >
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={sub.completed}
+                        onChange={() => handleToggleSubtask(task.id, sub)}
+                      />{" "}
+                      <span
+                        style={{
+                          textDecoration: sub.completed
+                            ? "line-through"
+                            : "none",
+                        }}
+                      >
+                        {sub.title}
+                      </span>
+                    </label>
+                    <div>
+                      <button onClick={() => setEditing(`sub-${sub.id}`)}>
+                        Edit
+                      </button>{" "}
+                      <button
+                        onClick={() => handleDeleteSubtask(task.id, sub.id)}
+                      >
+                        x
+                      </button>
+                    </div>
+                  </div>
+                  {sub.description && (
+                    <p style={{ margin: "0.25rem 0" }}>{sub.description}</p>
+                  )}
+                  <small style={{ color: "#666" }}>
+                    {sub.date_started && `Started: ${sub.date_started} `}
+                    {sub.due_date && `Due: ${sub.due_date}`}
+                  </small>
+                  {editing === `sub-${sub.id}` && (
+                    <EditForm
+                      item={sub}
+                      onSave={(values) =>
+                        handleSave(
+                          `/tasks/${task.id}/subtasks/${sub.id}/`,
+                          values,
+                        )
+                      }
+                      onCancel={() => setEditing(null)}
+                    />
+                  )}
                 </div>
               ))}
 
@@ -224,7 +398,10 @@ export default function TasksPage() {
                   placeholder="Add a sub-task..."
                   value={subtaskTitles[task.id] || ""}
                   onChange={(e) =>
-                    setSubtaskTitles((prev) => ({ ...prev, [task.id]: e.target.value }))
+                    setSubtaskTitles((prev) => ({
+                      ...prev,
+                      [task.id]: e.target.value,
+                    }))
                   }
                 />
                 <button type="submit">Add</button>
