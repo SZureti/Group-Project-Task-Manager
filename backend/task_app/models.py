@@ -29,6 +29,9 @@ class SubTask(models.Model):
         on_delete=models.CASCADE,
         related_name="subtasks",
     )
-
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.completed:
+            Task.objects.filter(id=self.task_id, completed=True).update(completed=False)
     def __str__(self):
         return f"{self.task.title} -> {self.title}"
