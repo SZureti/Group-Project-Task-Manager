@@ -205,7 +205,7 @@ export default function TasksPage() {
             marginBottom: "1rem",
           }}
         >
-          <strong>Error:</strong> {error}
+          {error}
         </div>
       )}
 
@@ -216,6 +216,7 @@ export default function TasksPage() {
           gap: "0.5rem",
           padding: "1rem",
           border: "1px solid #ddd",
+          borderRadius: "14px",
           marginBottom: "1.5rem",
         }}
       >
@@ -262,6 +263,7 @@ export default function TasksPage() {
             key={task.id}
             style={{
               border: "1px solid #ccc",
+              borderRadius: "14px",
               padding: "1rem",
               marginBottom: "1rem",
               background: task.completed ? "#f0fff4" : "#fff",
@@ -274,7 +276,7 @@ export default function TasksPage() {
                 alignItems: "center",
               }}
             >
-              <label style={{ fontWeight: "bold", fontSize: "1.1rem" }}>
+              <label style={{ fontWeight: "bold", fontSize: "1.5rem" }}>
                 <input
                   type="checkbox"
                   checked={task.completed}
